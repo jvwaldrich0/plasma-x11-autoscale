@@ -15,7 +15,8 @@
 #   apply [-n]       compensate the active displays now (-n: dry run)
 #   watch            listen for display hotplug and run `apply`
 #   reset            remove the compensation (xrandr --scale 1x1)
-#   status           show login scale, displays and current compensation
+#   status [--json]  show login scale, displays and current compensation
+#   set KEY VALUE    change a setting in the config file (e.g. set SCALE_DEFAULT 1.1)
 #   doctor           check dependencies, installation and watcher
 #   version          print the version
 #
@@ -24,7 +25,7 @@
 set -uo pipefail
 export LC_ALL=C
 
-readonly VERSION="1.0.0"
+readonly VERSION="1.1.0"
 readonly PROG="plasma-autoscale"
 
 # ----------------------------------------------------------------- config ---
@@ -38,8 +39,6 @@ NOTIFY=1                # 1 = notify when the compensation is active
 CONFIG_FILE="${PLASMA_AUTOSCALE_CONFIG:-${XDG_CONFIG_HOME:-$HOME/.config}/plasma-autoscale.conf}"
 STATE_DIR="${PLASMA_AUTOSCALE_STATE:-${XDG_CACHE_HOME:-$HOME/.cache}/plasma-autoscale}"
 
-# shellcheck source=/dev/null
-[[ -r $CONFIG_FILE ]] && . "$CONFIG_FILE"
 
 LOGIN_SCALE_FILE="$STATE_DIR/login_scale"
 NOTIFIED_FILE="$STATE_DIR/last_notified"
@@ -56,11 +55,22 @@ nap()  { sleep "$1" 9>&- & wait $! 2>/dev/null; }
 is_num() { [[ $1 =~ ^[0-9]+(\.[0-9]+)?$ ]]; }
 is_int() { [[ $1 =~ ^[0-9]+$ ]]; }
 
+readonly CONFIG_KEYS="SCALE_HIDPI SCALE_DEFAULT HIDPI_MIN_WIDTH SETTLE_SECONDS NOTIFY"
+
+# (Re)load the config file. Called on every apply, so a long-running watcher
+# picks up changes made with `set` (e.g. from the plasmoid).
+load_config() {
+  # shellcheck source=/dev/null
+  [[ -r $CONFIG_FILE ]] && . "$CONFIG_FILE"
+  validate_config
+}
+
 validate_config() {
   is_num "$SCALE_HIDPI"     || { log "SCALE_HIDPI invalid ($SCALE_HIDPI), using 1.25"; SCALE_HIDPI=1.25; }
   is_num "$SCALE_DEFAULT"   || { log "SCALE_DEFAULT invalid ($SCALE_DEFAULT), using 1.0"; SCALE_DEFAULT=1.0; }
   is_int "$HIDPI_MIN_WIDTH" || { log "invalid HIDPI_MIN_WIDTH, using 3840"; HIDPI_MIN_WIDTH=3840; }
   is_int "$SETTLE_SECONDS"  || { log "invalid SETTLE_SECONDS, using 4"; SETTLE_SECONDS=4; }
+  [[ $NOTIFY == [01] ]]     || { log "invalid NOTIFY, using 1"; NOTIFY=1; }
 }
 
 # Floating-point math (operands were already validated by is_num).
@@ -186,6 +196,7 @@ cmd_apply() {
   local dry=0
   [[ ${1:-} == -n || ${1:-} == --dry-run ]] && dry=1
   mkdir -p "$STATE_DIR"
+  load_config
 
   read_outputs || { log "xrandr unavailable"; return 1; }
   read_transforms
@@ -309,8 +320,56 @@ cmd_reset() {
   log "compensation removed"
 }
 
+cmd_set() {
+  local key=${1:-} val=${2:-}
+  [[ " $CONFIG_KEYS " == *" $key "* ]] || die "unknown key '$key' (one of: $CONFIG_KEYS)"
+  case $key in
+    SCALE_*) is_num "$val" && feq "$val >= 0.5 && $val <= 3" 1 || die "$key must be a number between 0.5 and 3" ;;
+    NOTIFY)  [[ $val == [01] ]] || die "NOTIFY must be 0 or 1" ;;
+    *)       is_int "$val" || die "$key must be an integer" ;;
+  esac
+  [[ $key == SCALE_* ]] && val=$(awk "BEGIN { printf \"%g\", $val }")
+  [[ $key == SCALE_* && $val != *.* ]] && val="$val.0"
+  mkdir -p "$(dirname "$CONFIG_FILE")"
+  touch "$CONFIG_FILE"
+  local tmp
+  tmp=$(mktemp "$CONFIG_FILE.XXXXXX") || die "cannot write $CONFIG_FILE"
+  awk -v k="$key" -v v="$val" '
+    $0 ~ "^[ \t]*" k "=" { print k "=" v; done = 1; next }
+    { print }
+    END { if (!done) print k "=" v }' "$CONFIG_FILE" >"$tmp" && mv "$tmp" "$CONFIG_FILE"
+  log "set $key=$val"
+}
+
+json_str() { local s=${1//\\/\\\\}; s=${s//\"/\\\"}; printf '"%s"' "$s"; }
+
+status_json() {
+  local L i first=1 compensated=false watcher=false t cur exp
+  L=$(login_scale)
+  pgrep -u "$(id -u)" -f "$PROG watch" >/dev/null 2>&1 && watcher=true
+  printf '{"version":%s,"session":%s,"login_scale":%s,' \
+    "$(json_str "$VERSION")" "$(json_str "${XDG_SESSION_TYPE:-unknown}")" "$L"
+  printf '"hidpi_scale":%s,"default_scale":%s,"hidpi_min_width":%s,"notify":%s,"watcher":%s,"outputs":[' \
+    "$SCALE_HIDPI" "$SCALE_DEFAULT" "$HIDPI_MIN_WIDTH" "$NOTIFY" "$watcher"
+  for i in "${!O_NAME[@]}"; do
+    t=$(target_scale "$i")
+    cur=$(fmath "${T_CUR[${O_NAME[i]}]:-1}")
+    exp=$(fmath "$L / $t")
+    [[ ${O_ACTIVE[i]} == 1 ]] && ! feq "$cur" 1 && compensated=true
+    ((first)) || printf ','
+    first=0
+    printf '{"name":%s,"active":%s,"internal":%s,"width":%s,"height":%s,"target":%s,"current":%s,"expected":%s}' \
+      "$(json_str "${O_NAME[i]}")" \
+      "$([[ ${O_ACTIVE[i]} == 1 ]] && echo true || echo false)" \
+      "$([[ ${O_NAME[i]} =~ ^(eDP|LVDS|DSI) ]] && echo true || echo false)" \
+      "${O_MODE_W[i]}" "${O_MODE_H[i]:-0}" "$t" "$cur" "$exp"
+  done
+  printf '],"compensated":%s}\n' "$compensated"
+}
+
 cmd_status() {
   read_outputs || die "xrandr unavailable"
+  if [[ ${1:-} == --json ]]; then read_transforms; status_json; return; fi
   read_transforms
   local L i
   L=$(login_scale)
@@ -351,13 +410,14 @@ usage() { sed -n '2,/^$/{s/^# \{0,1\}//;p}' "$0"; }
 
 # ------------------------------------------------------------------- main ---
 
-validate_config
+load_config
 case "${1:-}" in
   login)   cmd_login ;;
   apply)   shift; cmd_apply "$@" ;;
   watch)   cmd_watch ;;
   reset)   cmd_reset ;;
-  status)  cmd_status ;;
+  status)  shift; cmd_status "$@" ;;
+  set)     shift; cmd_set "$@" ;;
   doctor)  cmd_doctor ;;
   version|--version|-V) echo "$PROG $VERSION" ;;
   help|--help|-h) usage ;;

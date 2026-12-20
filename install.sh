@@ -15,6 +15,9 @@ BIN="$BIN_DIR/plasma-autoscale"
 ENV_HOOK="$CFG/plasma-workspace/env/plasma-autoscale.sh"
 AUTOSTART="$CFG/autostart/plasma-autoscale.desktop"
 CONF="$CFG/plasma-autoscale.conf"
+PLASMOID_ID="io.github.jvwaldrich0.plasmaautoscale"
+PLASMOID_ROOT="${XDG_DATA_HOME:-$HOME/.local/share}/plasma/plasmoids"
+kpkg() { kpackagetool6 -t Plasma/Applet --packageroot "$PLASMOID_ROOT" "$@"; }
 
 bold=$'\e[1m'; green=$'\e[32m'; yellow=$'\e[33m'; red=$'\e[31m'; dim=$'\e[2m'; reset=$'\e[0m'
 step() { printf '%s==>%s %s\n' "$bold$green" "$reset" "$*"; }
@@ -40,6 +43,10 @@ do_uninstall() {
   fi
   step "Removing files"
   rm -fv "$BIN" "$ENV_HOOK" "$AUTOSTART"
+  if command -v kpackagetool6 >/dev/null && [[ -d $PLASMOID_ROOT/$PLASMOID_ID ]]; then
+    kpkg -r "$PLASMOID_ID" >/dev/null 2>&1 || rm -rf "${PLASMOID_ROOT:?}/$PLASMOID_ID"
+    printf '   removed widget %s\n' "$PLASMOID_ID"
+  fi
   rm -rf "$STATE"
   [[ -f $CONF ]] && warn "Kept your config at $CONF (delete it if you want)."
   [[ -d $CFG/plasma-autoscale-backup ]] && \
@@ -98,6 +105,19 @@ HOOK
     printf '   %skept: %s%s\n' "$dim" "$CONF" "$reset"
   fi
 
+  if command -v kpackagetool6 >/dev/null; then
+    step "Installing the panel widget"
+    mkdir -p "$PLASMOID_ROOT"
+    if [[ -d $PLASMOID_ROOT/$PLASMOID_ID ]]; then
+      kpkg -u "$SRC/plasmoid" >/dev/null
+    else
+      kpkg -i "$SRC/plasmoid" >/dev/null
+    fi
+    printf '   %sPlasma Autoscale (right-click the panel → Add Widgets…)%s\n' "$dim" "$reset"
+  else
+    warn "kpackagetool6 not found: skipping the panel widget (needs Plasma 6)"
+  fi
+
   case ":$PATH:" in *":$BIN_DIR:"*) ;; *) warn "$BIN_DIR is not in your PATH" ;; esac
 
   if ((start)) && [[ ${XDG_SESSION_TYPE:-} == x11 && -n ${DISPLAY:-} ]]; then
@@ -115,6 +135,7 @@ HOOK
    • Diagnostics:  plasma-autoscale doctor
    • Current state: plasma-autoscale status
    • Settings:     $CONF
+   • Panel widget: right-click the panel → Add Widgets… → "Plasma Autoscale"
 MSG
 }
 

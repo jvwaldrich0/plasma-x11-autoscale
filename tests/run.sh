@@ -60,18 +60,36 @@ setup; fixture laptop; login_as 1.25; "$BIN" apply -n >"$T/out" 2>/dev/null
 check "dry run only prints" "$T/out" '^xrandr --output eDP-1-1'
 check_empty "dry run does not call xrandr" "$CALLS"
 
+echo "set / status --json"
+setup; fixture laptop; login_as 1.25; export PLASMA_AUTOSCALE_CONFIG="$T/conf"; echo 'SCALE_DEFAULT=1.0' >"$T/conf"
+"$BIN" set SCALE_DEFAULT 1.10 2>/dev/null
+check "set replaces an existing key" "$T/conf" '^SCALE_DEFAULT=1.1$'
+"$BIN" set NOTIFY 0 2>/dev/null
+check "set appends a missing key" "$T/conf" '^NOTIFY=0$'
+if "$BIN" set SCALE_HIDPI 9 2>/dev/null || "$BIN" set BOGUS 1 2>/dev/null; then
+  fail=$((fail+1)); echo "  ✘ set accepted an invalid value"
+else pass=$((pass+1)); printf '  \e[32m✔\e[0m set rejects invalid values\n'; fi
+"$BIN" apply 2>/dev/null
+check "apply picks up values from set" "$CALLS" 'xrandr --output eDP-1-1 --scale 1.1364x1.1364'
+export TRANSFORMS="eDP-1-1=1.136400"
+"$BIN" status --json >"$T/json" 2>/dev/null
+if python3 -c 'import json,sys; d=json.load(open(sys.argv[1])); assert d["default_scale"]==1.1 and d["compensated"] and d["outputs"][0]["internal"]' "$T/json" 2>/dev/null; then
+  pass=$((pass+1)); printf '  \e[32m✔\e[0m status --json is valid and correct\n'
+else fail=$((fail+1)); echo "  ✘ status --json"; cat "$T/json"; fi
+
 echo "installer"
 setup; fixture laptop; export PLASMA_AUTOSCALE_BIN_DIR="$T/bin"
 timeout 20 "$ROOT/install.sh" --no-start >"$T/out" 2>&1
 check "finishes successfully" "$T/out" 'Done!'
-ls -R "$T" >"$T/tree"
+find "$T" -printf "%f\n" >"$T/tree"
 check "installs the binary" "$T/tree" '^plasma-autoscale$'
 check "installs the login hook" "$T/tree" '^plasma-autoscale\.sh$'
+command -v kpackagetool6 >/dev/null && check "installs the panel widget" "$T/tree" '^io\.github\.jvwaldrich0\.plasmaautoscale$'
 check "installs the autostart entry" "$T/tree" '^plasma-autoscale\.desktop$'
 check "autostart points at the binary" "$T/cfg/autostart/plasma-autoscale.desktop" "^Exec=.*$T/bin/plasma-autoscale\" watch"
 XDG_SESSION_TYPE=none timeout 20 "$ROOT/install.sh" --uninstall >"$T/out" 2>&1
-ls -R "$T" >"$T/tree"
-if grep -qE '^plasma-autoscale(\.sh|\.desktop)?$' "$T/tree"; then fail=$((fail+1)); echo "  ✘ uninstall left files behind"
+find "$T" -printf "%f\n" >"$T/tree"
+if grep -qE '^(plasma-autoscale(\.sh|\.desktop)?|io\.github\.jvwaldrich0\.plasmaautoscale)$' "$T/tree"; then fail=$((fail+1)); echo "  ✘ uninstall left files behind"
 else pass=$((pass+1)); printf '  \e[32m✔\e[0m uninstalls everything\n'; fi
 unset PLASMA_AUTOSCALE_BIN_DIR
 

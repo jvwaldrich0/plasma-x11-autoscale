@@ -1,0 +1,19 @@
+{
+    "KPlugin": {
+        "Authors": [
+            {
+                "Name": "João V. Waldrich"
+            }
+        ],
+        "Category": "System Information",
+        "Description": "Quick per-monitor scaling controls for KDE Plasma on X11",
+        "Icon": "preferences-desktop-display",
+        "Id": "io.github.jvwaldrich0.plasmaautoscale",
+        "License": "MIT",
+        "Name": "Plasma Autoscale",
+        "Version": "1.1.0",
+        "Website": "https://github.com/jvwaldrich0/plasma-x11-autoscale"
+    },
+    "KPackageStructure": "Plasma/Applet",
+    "X-Plasma-API-Minimum-Version": "6.0"
+}

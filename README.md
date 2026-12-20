@@ -45,6 +45,16 @@ Example: you logged in with the 4K connected (1.25) and unplugged it. The laptop
 > [!NOTE]
 > While the temporary compensation is active, text is slightly softer because the GPU is resampling the image. Log out and back in whenever you want maximum sharpness: the login hook will pick the right native scale.
 
+## Panel widget
+
+A Plasma 6 widget gives you quick access from the panel: see the session scale and each display, pick a new scale with one click (applied instantly), clear the compensation, or log out for full sharpness.
+
+<p align="center">
+  <img src="assets/widget.png" alt="Plasma Autoscale panel widget" width="420">
+</p>
+
+The installer adds it automatically. To put it on your panel: **right-click the panel → Add Widgets… → "Plasma Autoscale"**.
+
 ## Installation
 
 ```bash
@@ -59,6 +69,7 @@ No `sudo` needed. The installer:
 - installs the login hook in `~/.config/plasma-workspace/env/`;
 - adds the watcher to Plasma's autostart (`~/.config/autostart/`);
 - creates `~/.config/plasma-autoscale.conf` with the defaults;
+- installs the **panel widget** (Plasma 6, via `kpackagetool6`);
 - **backs up** `kdeglobals` and `kcmfonts` to `~/.config/plasma-autoscale-backup/`;
 - starts the watcher in your current session.
 
@@ -95,6 +106,8 @@ Laptop too small at 1.0? Try `SCALE_DEFAULT=1.1`.
 
 ```text
 plasma-autoscale status      login scale, displays and current compensation
+plasma-autoscale status --json   the same, as JSON (used by the widget)
+plasma-autoscale set SCALE_DEFAULT 1.1   change a setting (picked up instantly)
 plasma-autoscale doctor      check dependencies, installation and watcher
 plasma-autoscale apply -n    print the xrandr command that would be applied
 plasma-autoscale apply       apply the compensation now
@@ -103,7 +116,7 @@ plasma-autoscale reset       remove the compensation (scale 1x1)
 
 ```console
 $ plasma-autoscale status
-plasma-autoscale 1.0.0
+plasma-autoscale 1.1.0
 login scale : 1.25
 targets     : HiDPI (>= 3840px) = 1.25 · default = 1.0
 
@@ -119,7 +132,7 @@ Logs: `~/.cache/plasma-autoscale/watch.log` and `login.log`.
 ./install.sh --uninstall
 ```
 
-It removes the active compensation and the installed files, and keeps your config and the KDE backup.
+It removes the active compensation, the installed files and the widget, and keeps your config and the KDE backup.
 
 ## Tests
 
@@ -129,7 +142,7 @@ The tests mock `xrandr`, `kwriteconfig6` and `xrdb`, so they run anywhere, even 
 tests/run.sh
 ```
 
-Covered scenarios: laptop only, 4K only with the lid closed, side-by-side displays, stacked displays, idempotent compensation, invalid config, dry run, and install/uninstall.
+Covered scenarios: laptop only, 4K only with the lid closed, side-by-side displays, stacked displays, idempotent compensation, invalid config, dry run, `set` / `status --json`, and install/uninstall (including the widget).
 
 ## Limitations
 
