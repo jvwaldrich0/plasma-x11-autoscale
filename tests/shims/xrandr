@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# xrandr falso: lê $FIXTURE; transforms atuais em $TRANSFORMS ("nome=fator ...");
-# chamadas que alteram algo são gravadas em $CALLS.
+# Fake xrandr: reads $FIXTURE; current transforms in $TRANSFORMS ("name=factor ...");
+# calls that change anything are appended to $CALLS.
 case "${1:-}" in
   --query|"") cat "$FIXTURE" ;;
   --verbose)

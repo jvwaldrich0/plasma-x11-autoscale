@@ -27,13 +27,13 @@
     <rect y="96" width="146" height="30" rx="15" fill="#1d99f3" fill-opacity="0.15" stroke="#1d99f3" stroke-opacity="0.5"/>
     <text x="73" y="116" fill="#8fd0ff" font-size="14" font-weight="600" text-anchor="middle" letter-spacing="1">KDE PLASMA · X11</text>
     <text y="186" fill="#ffffff" font-size="56" font-weight="800" letter-spacing="-1.5">plasma-x11-autoscale</text>
-    <text y="232" fill="#b7c4d6" font-size="22">Escala por monitor no X11, automática ao</text>
-    <text y="262" fill="#b7c4d6" font-size="22">plugar e desplugar o monitor externo.</text>
+    <text y="232" fill="#b7c4d6" font-size="22">Per-monitor scaling on X11, switching</text>
+    <text y="262" fill="#b7c4d6" font-size="22">automatically when you plug or unplug.</text>
     <g font-size="15" font-weight="600" fill="#e6edf6">
       <rect y="296" width="126" height="34" rx="8" fill="#ffffff" fill-opacity="0.07"/>
-      <circle cx="18" cy="313" r="4" fill="#3ddc84"/><text x="30" y="318">sem logout</text>
+      <circle cx="18" cy="313" r="4" fill="#3ddc84"/><text x="30" y="318">no logout</text>
       <rect x="138" y="296" width="152" height="34" rx="8" fill="#ffffff" fill-opacity="0.07"/>
-      <circle cx="156" cy="313" r="4" fill="#1d99f3"/><text x="168" y="318">nítido no login</text>
+      <circle cx="156" cy="313" r="4" fill="#1d99f3"/><text x="168" y="318">sharp at login</text>
       <rect x="302" y="296" width="140" height="34" rx="8" fill="#ffffff" fill-opacity="0.07"/>
       <circle cx="320" cy="313" r="4" fill="#f6b73c"/><text x="332" y="318">100% bash</text>
     </g>

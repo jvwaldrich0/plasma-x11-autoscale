@@ -13,25 +13,25 @@
   <g>
     <rect x="40" y="40" width="1200" height="190" rx="16" fill="#ffffff" stroke="#e3e9f1"/>
     <rect x="40" y="40" width="8" height="190" rx="4" fill="#1d99f3"/>
-    <text x="72" y="78" font-size="13" font-weight="700" fill="#1d99f3" letter-spacing="1.2">1 · NO LOGIN</text>
-    <text x="72" y="102" font-size="20" font-weight="700" fill="#0b1220">Escolhe a escala nativa: nitidez total</text>
+    <text x="72" y="78" font-size="13" font-weight="700" fill="#1d99f3" letter-spacing="1.2">1 · AT LOGIN</text>
+    <text x="72" y="102" font-size="20" font-weight="700" fill="#0b1220">Picks the native scale: perfectly sharp</text>
 
     <g font-size="15" fill="#0b1220" filter="url(#sh)">
       <rect x="72" y="128" width="230" height="74" rx="12" fill="#eef6fe" stroke="#bfe0fb"/>
       <text x="187" y="160" text-anchor="middle" font-weight="700">startplasma-x11</text>
-      <text x="187" y="182" text-anchor="middle" font-size="13" fill="#4a5a70">roda o hook em env/</text>
+      <text x="187" y="182" text-anchor="middle" font-size="13" fill="#4a5a70">runs the hook in env/</text>
 
       <rect x="372" y="128" width="250" height="74" rx="12" fill="#eef6fe" stroke="#bfe0fb"/>
-      <text x="497" y="160" text-anchor="middle" font-weight="700">Quais telas estão ligadas?</text>
-      <text x="497" y="182" text-anchor="middle" font-size="13" fill="#4a5a70">xrandr: modo nativo de cada uma</text>
+      <text x="497" y="160" text-anchor="middle" font-weight="700">Which displays are connected?</text>
+      <text x="497" y="182" text-anchor="middle" font-size="13" fill="#4a5a70">xrandr: native mode of each one</text>
 
       <rect x="684" y="122" width="252" height="40" rx="10" fill="#ffffff" stroke="#bfe0fb"/>
-      <text x="810" y="148" text-anchor="middle" font-size="14"><tspan font-weight="700">Monitor 4K</tspan> → escala 1.25 · 120 DPI</text>
+      <text x="810" y="148" text-anchor="middle" font-size="14"><tspan font-weight="700">4K monitor</tspan> → scale 1.25 · 120 DPI</text>
       <rect x="684" y="170" width="252" height="40" rx="10" fill="#ffffff" stroke="#bfe0fb"/>
-      <text x="810" y="196" text-anchor="middle" font-size="14"><tspan font-weight="700">Só notebook</tspan> → escala 1.0 · 96 DPI</text>
+      <text x="810" y="196" text-anchor="middle" font-size="14"><tspan font-weight="700">Laptop only</tspan> → scale 1.0 · 96 DPI</text>
 
       <rect x="998" y="128" width="210" height="74" rx="12" fill="#1d99f3"/>
-      <text x="1103" y="160" text-anchor="middle" font-weight="700" fill="#ffffff">Plasma sobe nativo</text>
+      <text x="1103" y="160" text-anchor="middle" font-weight="700" fill="#ffffff">Plasma starts native</text>
       <text x="1103" y="182" text-anchor="middle" font-size="13" fill="#dcefff">kdeglobals · Xft.dpi · Qt</text>
     </g>
     <g stroke="#6b7d96" stroke-width="2" fill="none" marker-end="url(#arr)">
@@ -43,25 +43,25 @@
   <g>
     <rect x="40" y="260" width="1200" height="200" rx="16" fill="#ffffff" stroke="#e3e9f1"/>
     <rect x="40" y="260" width="8" height="200" rx="4" fill="#f6b73c"/>
-    <text x="72" y="298" font-size="13" font-weight="700" fill="#c98a0b" letter-spacing="1.2">2 · AO PLUGAR / DESPLUGAR</text>
-    <text x="72" y="322" font-size="20" font-weight="700" fill="#0b1220">Compensa na hora, sem logout</text>
+    <text x="72" y="298" font-size="13" font-weight="700" fill="#c98a0b" letter-spacing="1.2">2 · ON PLUG / UNPLUG</text>
+    <text x="72" y="322" font-size="20" font-weight="700" fill="#0b1220">Compensates instantly, no logout</text>
 
     <g font-size="15" fill="#0b1220" filter="url(#sh)">
       <rect x="72" y="350" width="200" height="74" rx="12" fill="#fff7e8" stroke="#f6dca4"/>
-      <text x="172" y="382" text-anchor="middle" font-weight="700">Evento udev (drm)</text>
-      <text x="172" y="404" text-anchor="middle" font-size="13" fill="#4a5a70">cabo HDMI/DP mudou</text>
+      <text x="172" y="382" text-anchor="middle" font-weight="700">udev event (drm)</text>
+      <text x="172" y="404" text-anchor="middle" font-size="13" fill="#4a5a70">HDMI/DP cable changed</text>
 
       <rect x="330" y="350" width="200" height="74" rx="12" fill="#fff7e8" stroke="#f6dca4"/>
-      <text x="430" y="382" text-anchor="middle" font-weight="700">Espera o KScreen</text>
-      <text x="430" y="404" text-anchor="middle" font-size="13" fill="#4a5a70">ele monta o layout</text>
+      <text x="430" y="382" text-anchor="middle" font-weight="700">Waits for KScreen</text>
+      <text x="430" y="404" text-anchor="middle" font-size="13" fill="#4a5a70">it lays out the displays</text>
 
       <rect x="588" y="350" width="300" height="74" rx="12" fill="#fff7e8" stroke="#f6dca4"/>
-      <text x="738" y="382" text-anchor="middle" font-weight="700">xrandr --scale (login ÷ alvo)</text>
-      <text x="738" y="404" text-anchor="middle" font-size="13" fill="#4a5a70">1.25 ÷ 1.0 = 1.25 → notebook em 2400×1350</text>
+      <text x="738" y="382" text-anchor="middle" font-weight="700">xrandr --scale (login ÷ target)</text>
+      <text x="738" y="404" text-anchor="middle" font-size="13" fill="#4a5a70">1.25 ÷ 1.0 = 1.25 → laptop at 2400×1350</text>
 
       <rect x="946" y="350" width="262" height="74" rx="12" fill="#f6b73c"/>
-      <text x="1077" y="382" text-anchor="middle" font-weight="700" fill="#2b1d00">Tamanho certo já</text>
-      <text x="1077" y="404" text-anchor="middle" font-size="13" fill="#4a3300">aviso: novo login = nítido de novo</text>
+      <text x="1077" y="382" text-anchor="middle" font-weight="700" fill="#2b1d00">Right size, right now</text>
+      <text x="1077" y="404" text-anchor="middle" font-size="13" fill="#4a3300">notice: log in again for full sharpness</text>
     </g>
     <g stroke="#6b7d96" stroke-width="2" fill="none" marker-end="url(#arr)">
       <path d="M276 387H324"/><path d="M534 387H582"/><path d="M892 387H940"/>

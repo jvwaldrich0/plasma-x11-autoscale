@@ -1,51 +1,51 @@
 <p align="center">
-  <img src="assets/banner.svg" alt="plasma-x11-autoscale: escala por monitor no KDE Plasma em X11" width="100%">
+  <img src="assets/banner.svg" alt="plasma-x11-autoscale: per-monitor scaling for KDE Plasma on X11" width="100%">
 </p>
 
 <p align="center">
-  <a href="https://github.com/jvwaldrich0/plasma-x11-autoscale/actions/workflows/tests.yml"><img alt="testes" src="https://github.com/jvwaldrich0/plasma-x11-autoscale/actions/workflows/tests.yml/badge.svg"></a>
-  <img alt="KDE Plasma 5 e 6" src="https://img.shields.io/badge/KDE%20Plasma-5%20%7C%206-1d99f3?logo=kde&logoColor=white">
-  <img alt="X11" src="https://img.shields.io/badge/sess%C3%A3o-X11%20%2F%20Xorg-0b1220">
-  <img alt="bash" src="https://img.shields.io/badge/feito%20em-bash-4EAA25?logo=gnubash&logoColor=white">
-  <img alt="licença MIT" src="https://img.shields.io/badge/licen%C3%A7a-MIT-f6b73c">
+  <a href="https://github.com/jvwaldrich0/plasma-x11-autoscale/actions/workflows/tests.yml"><img alt="tests" src="https://github.com/jvwaldrich0/plasma-x11-autoscale/actions/workflows/tests.yml/badge.svg"></a>
+  <img alt="KDE Plasma 5 and 6" src="https://img.shields.io/badge/KDE%20Plasma-5%20%7C%206-1d99f3?logo=kde&logoColor=white">
+  <img alt="X11" src="https://img.shields.io/badge/session-X11%20%2F%20Xorg-0b1220">
+  <img alt="bash" src="https://img.shields.io/badge/made%20with-bash-4EAA25?logo=gnubash&logoColor=white">
+  <img alt="MIT license" src="https://img.shields.io/badge/license-MIT-f6b73c">
 </p>
 
 <p align="center">
-  <b>Notebook em 100%, monitor 4K em 125%, e a troca acontece sozinha quando você pluga ou desconecta o cabo.</b><br>
-  <sub>Para quem precisa continuar no Xorg e não pode usar a escala por monitor do Wayland.</sub>
+  <b>Laptop at 100%, 4K monitor at 125%, switching automatically when you plug or unplug the cable.</b><br>
+  <sub>For people who need to stay on Xorg and can't use Wayland's per-monitor scaling.</sub>
 </p>
 
 ---
 
-## O problema
+## The problem
 
-No **KDE Plasma em X11** existe **uma única escala global** para todas as telas, e mudar essa escala exige sair e entrar na sessão. Quem trabalha com um monitor 4K em 125% e depois desconecta o cabo fica com a tela 1080p do notebook gigante:
-
-<p align="center">
-  <img src="assets/before-after.svg" alt="Antes: tudo grande demais no notebook. Depois: tamanho confortável." width="100%">
-</p>
-
-O Wayland resolve isso com escala por monitor, mas nem sempre dá para usar Wayland (driver, captura de tela, apps legados, VPN corporativa, ferramentas de acesso remoto…). Este projeto entrega a mesma experiência **no Xorg**.
-
-## Como funciona
+On **KDE Plasma under X11** there is **a single global scale** for every display, and changing it requires logging out. If you work on a 4K monitor at 125% and then unplug it, the laptop's 1080p panel is left with huge UI:
 
 <p align="center">
-  <img src="assets/how-it-works.svg" alt="Diagrama: no login escolhe a escala nativa; no hotplug compensa com xrandr --scale" width="100%">
+  <img src="assets/before-after.svg" alt="Before: everything is too big on the laptop. After: comfortable size." width="100%">
 </p>
 
-São duas camadas que trabalham juntas:
+Wayland fixes this with per-monitor scaling, but Wayland isn't always an option (drivers, screen capture, legacy apps, corporate VPN, remote-access tools…). This project gives you the same experience **on Xorg**.
 
-| Camada | Quando | O que faz | Resultado |
+## How it works
+
+<p align="center">
+  <img src="assets/how-it-works.svg" alt="Diagram: at login it picks the native scale; on hotplug it compensates with xrandr --scale" width="100%">
+</p>
+
+Two layers work together:
+
+| Layer | When | What it does | Result |
 |---|---|---|---|
-| **Hook de login** | antes do Plasma subir | detecta as telas conectadas e grava a escala nativa (`kdeglobals`, `forceFontDPI`, `Xft.dpi`, `QT_SCREEN_SCALE_FACTORS`) | 🔍 **nitidez total** |
-| **Watcher** | ao plugar ou desconectar | ouve eventos `udev` do subsistema `drm`, espera o KScreen montar o layout e aplica `xrandr --scale` = escala do login ÷ escala desejada | ⚡ **tamanho certo na hora**, sem logout |
+| **Login hook** | before Plasma starts | detects connected displays and writes the native scale (`kdeglobals`, `forceFontDPI`, `Xft.dpi`, `QT_SCREEN_SCALE_FACTORS`) | 🔍 **perfectly sharp** |
+| **Watcher** | on plug / unplug | listens to `udev` events from the `drm` subsystem, waits for KScreen to lay out the displays, then applies `xrandr --scale` = login scale ÷ desired scale | ⚡ **right size instantly**, no logout |
 
-Exemplo: você fez login com o 4K (1.25) e desconectou o cabo. O notebook passa a ser renderizado em **2400×1350** e reduzido para 1080p, o que dá exatamente o tamanho de 100%. Uma notificação avisa que, no próximo login, a imagem volta a ficar 100% nítida.
+Example: you logged in with the 4K connected (1.25) and unplugged it. The laptop is now rendered at **2400×1350** and downscaled to 1080p, which looks exactly like 100%. A notification tells you that the next login brings back full native sharpness.
 
 > [!NOTE]
-> Na compensação temporária o texto fica levemente mais suave, porque a imagem é redimensionada pela GPU. Basta sair e entrar na sessão quando quiser a nitidez máxima: o hook de login escolhe a escala nativa certa.
+> While the temporary compensation is active, text is slightly softer because the GPU is resampling the image. Log out and back in whenever you want maximum sharpness: the login hook will pick the right native scale.
 
-## Instalação
+## Installation
 
 ```bash
 git clone https://github.com/jvwaldrich0/plasma-x11-autoscale.git
@@ -53,19 +53,19 @@ cd plasma-x11-autoscale
 ./install.sh
 ```
 
-Não precisa de `sudo`. O instalador:
+No `sudo` needed. The installer:
 
-- copia `plasma-autoscale` para `~/.local/bin/`;
-- instala o hook de login em `~/.config/plasma-workspace/env/`;
-- coloca o watcher no autostart do Plasma (`~/.config/autostart/`);
-- cria `~/.config/plasma-autoscale.conf` com os valores padrão;
-- faz **backup** do `kdeglobals` e do `kcmfonts` em `~/.config/plasma-autoscale-backup/`;
-- já inicia o watcher na sessão atual.
+- copies `plasma-autoscale` to `~/.local/bin/`;
+- installs the login hook in `~/.config/plasma-workspace/env/`;
+- adds the watcher to Plasma's autostart (`~/.config/autostart/`);
+- creates `~/.config/plasma-autoscale.conf` with the defaults;
+- **backs up** `kdeglobals` and `kcmfonts` to `~/.config/plasma-autoscale-backup/`;
+- starts the watcher in your current session.
 
-**Dependências** (quase sempre já instaladas num Plasma X11): `xrandr`, `xrdb`, `kwriteconfig6` (ou `kwriteconfig5`), `udevadm`, `flock` e, opcionalmente, `notify-send`.
+**Dependencies** (almost always already present on Plasma X11): `xrandr`, `xrdb`, `kwriteconfig6` (or `kwriteconfig5`), `udevadm`, `flock` and, optionally, `notify-send`.
 
 <details>
-<summary>Instalar as dependências manualmente</summary>
+<summary>Installing the dependencies manually</summary>
 
 ```bash
 # Arch / Manjaro
@@ -77,66 +77,66 @@ sudo dnf install xrandr xrdb kf6-kconfig libnotify
 ```
 </details>
 
-## Configuração
+## Configuration
 
-Edite `~/.config/plasma-autoscale.conf`:
+Edit `~/.config/plasma-autoscale.conf`:
 
 ```bash
-SCALE_HIDPI=1.25      # escala desejada no monitor 4K
-SCALE_DEFAULT=1.0     # escala desejada no notebook / 1080p
-HIDPI_MIN_WIDTH=3840  # use 2560 para tratar monitores 1440p como HiDPI
-SETTLE_SECONDS=4      # espera pelo KScreen após o hotplug
-NOTIFY=1              # notificação quando a compensação estiver ativa
+SCALE_HIDPI=1.25      # desired scale on the 4K monitor
+SCALE_DEFAULT=1.0     # desired scale on the laptop / 1080p
+HIDPI_MIN_WIDTH=3840  # use 2560 to treat 1440p monitors as HiDPI
+SETTLE_SECONDS=4      # wait for KScreen after a hotplug
+NOTIFY=1              # notify while the compensation is active
 ```
 
-Achou o notebook pequeno demais em 1.0? Use `SCALE_DEFAULT=1.1`.
+Laptop too small at 1.0? Try `SCALE_DEFAULT=1.1`.
 
-## Comandos
+## Commands
 
 ```text
-plasma-autoscale status      escala do login, telas e compensação atual
-plasma-autoscale doctor      verifica dependências, instalação e watcher
-plasma-autoscale apply -n    mostra o comando xrandr que seria aplicado
-plasma-autoscale apply       aplica a compensação agora
-plasma-autoscale reset       remove a compensação (scale 1x1)
+plasma-autoscale status      login scale, displays and current compensation
+plasma-autoscale doctor      check dependencies, installation and watcher
+plasma-autoscale apply -n    print the xrandr command that would be applied
+plasma-autoscale apply       apply the compensation now
+plasma-autoscale reset       remove the compensation (scale 1x1)
 ```
 
 ```console
 $ plasma-autoscale status
 plasma-autoscale 1.0.0
-escala do login : 1.25
-alvos           : HiDPI (>= 3840px) = 1.25 · padrão = 1.0
+login scale : 1.25
+targets     : HiDPI (>= 3840px) = 1.25 · default = 1.0
 
-SAÍDA        ATIVA  MODO        ALVO   ATUAL   ESPERADO
-eDP-1-1      sim    1920x1080   1.0    1.2500  1.2500
+OUTPUT       ACTIVE MODE        TARGET NOW     EXPECTED
+eDP-1-1      yes    1920x1080   1.0    1.2500  1.2500
 ```
 
-Logs: `~/.cache/plasma-autoscale/watch.log` e `login.log`.
+Logs: `~/.cache/plasma-autoscale/watch.log` and `login.log`.
 
-## Desinstalar
+## Uninstall
 
 ```bash
 ./install.sh --uninstall
 ```
 
-O desinstalador remove a compensação ativa, apaga os arquivos e mantém a sua configuração e o backup do KDE.
+It removes the active compensation and the installed files, and keeps your config and the KDE backup.
 
-## Testes
+## Tests
 
-Os testes simulam o `xrandr`, o `kwriteconfig6` e o `xrdb`, então rodam em qualquer máquina, até sem interface gráfica:
+The tests mock `xrandr`, `kwriteconfig6` and `xrdb`, so they run anywhere, even without a display:
 
 ```bash
 tests/run.sh
 ```
 
-Cenários cobertos: só notebook, só 4K com a tampa fechada, telas lado a lado, telas empilhadas, compensação idempotente, configuração inválida e dry-run.
+Covered scenarios: laptop only, 4K only with the lid closed, side-by-side displays, stacked displays, idempotent compensation, invalid config, dry run, and install/uninstall.
 
-## Limitações
+## Limitations
 
-- Funciona só em **X11**. No Wayland o próprio Plasma já faz escala por monitor e você não precisa disto.
-- Com **duas telas ligadas ao mesmo tempo** e escalas diferentes, uma delas fica no modo compensado até o próximo login.
-- O reposicionamento automático mantém telas lado a lado e empilhadas encostadas. Layouts muito exóticos podem precisar de um ajuste manual nas Configurações do Sistema.
+- **X11 only.** On Wayland, Plasma already does per-monitor scaling and you don't need this.
+- With **two displays on at the same time** that want different scales, one of them stays compensated until the next login.
+- Automatic repositioning keeps side-by-side and stacked displays adjacent. Unusual layouts may need a manual tweak in System Settings.
 
-## Licença
+## License
 
 [MIT](LICENSE)

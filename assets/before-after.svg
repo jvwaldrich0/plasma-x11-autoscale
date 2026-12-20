@@ -9,7 +9,7 @@
 
   <!-- ANTES -->
   <g transform="translate(70,40)">
-    <text x="0" y="0" dy="14" fill="#ff8a8a" font-size="14" font-weight="700" letter-spacing="1.2">ANTES · notebook herda 125% do 4K</text>
+    <text x="0" y="0" dy="14" fill="#ff8a8a" font-size="14" font-weight="700" letter-spacing="1.2">BEFORE · laptop inherits 125% from the 4K</text>
     <g transform="translate(0,34)">
       <rect x="-12" y="-12" width="544" height="316" rx="14" fill="#1a2433" stroke="#2c3b52" stroke-width="2"/>
       <g clip-path="url(#c1)">
@@ -17,12 +17,12 @@
         <!-- janela grande demais, cortada -->
         <rect x="24" y="22" width="560" height="230" rx="8" fill="#f4f6f9"/>
         <rect x="24" y="22" width="560" height="44" rx="8" fill="#dfe6ee"/>
-        <text x="48" y="52" font-size="22" font-weight="700" fill="#33404f">Documento — Editor</text>
+        <text x="48" y="52" font-size="22" font-weight="700" fill="#33404f">Document — Editor</text>
         <g font-size="24" fill="#4a5a70">
-          <text x="48" y="104">Tudo fica grande demais</text>
-          <text x="48" y="140">e mal cabe na tela…</text>
-          <text x="48" y="176">menos conteúdo, mais</text>
-          <text x="48" y="212">rolagem.</text>
+          <text x="48" y="104">Everything is way too big</text>
+          <text x="48" y="140">and barely fits the screen…</text>
+          <text x="48" y="176">less content, more</text>
+          <text x="48" y="212">scrolling.</text>
         </g>
         <!-- painel grosso -->
         <rect y="244" width="520" height="48" fill="#0b1220" fill-opacity="0.85"/>
@@ -40,17 +40,17 @@
 
   <!-- DEPOIS -->
   <g transform="translate(690,40)">
-    <text x="0" y="0" dy="14" fill="#7ee2a8" font-size="14" font-weight="700" letter-spacing="1.2">DEPOIS · notebook em 100%, 4K em 125%</text>
+    <text x="0" y="0" dy="14" fill="#7ee2a8" font-size="14" font-weight="700" letter-spacing="1.2">AFTER · laptop at 100%, 4K at 125%</text>
     <g transform="translate(0,34)">
       <rect x="-12" y="-12" width="544" height="316" rx="14" fill="#1a2433" stroke="#2c3b52" stroke-width="2"/>
       <g clip-path="url(#c1)">
         <rect width="520" height="292" fill="url(#wall)"/>
         <rect x="22" y="18" width="300" height="200" rx="6" fill="#f4f6f9"/>
         <rect x="22" y="18" width="300" height="28" rx="6" fill="#dfe6ee"/>
-        <text x="36" y="37" font-size="13" font-weight="700" fill="#33404f">Documento — Editor</text>
+        <text x="36" y="37" font-size="13" font-weight="700" fill="#33404f">Document — Editor</text>
         <g font-size="13" fill="#4a5a70">
-          <text x="36" y="70">Tamanho confortável na tela</text>
-          <text x="36" y="90">do notebook, como deveria ser.</text>
+          <text x="36" y="70">Comfortable size on the</text>
+          <text x="36" y="90">laptop screen, as it should be.</text>
         </g>
         <g fill="#c3ccd8"><rect x="36" y="104" width="250" height="7" rx="3"/><rect x="36" y="118" width="210" height="7" rx="3"/><rect x="36" y="132" width="236" height="7" rx="3"/><rect x="36" y="146" width="180" height="7" rx="3"/><rect x="36" y="160" width="226" height="7" rx="3"/><rect x="36" y="174" width="150" height="7" rx="3"/><rect x="36" y="188" width="200" height="7" rx="3"/></g>
         <rect x="338" y="18" width="162" height="140" rx="6" fill="#f4f6f9" fill-opacity="0.95"/>

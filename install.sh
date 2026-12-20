@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
-# Instalador do plasma-autoscale (escala por monitor no KDE Plasma X11).
+# plasma-autoscale installer (per-monitor scaling for KDE Plasma on X11).
 #
-#   ./install.sh              instala para o usuário atual (sem sudo)
-#   ./install.sh --uninstall  remove tudo
-#   ./install.sh --no-start   instala sem iniciar o watcher agora
+#   ./install.sh              install for the current user (no sudo)
+#   ./install.sh --uninstall  remove everything
+#   ./install.sh --no-start   install without starting the watcher now
 set -euo pipefail
 
 SRC="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -22,61 +22,61 @@ warn() { printf '%s!!%s  %s\n' "$bold$yellow" "$reset" "$*"; }
 fail() { printf '%sxx%s  %s\n' "$bold$red" "$reset" "$*" >&2; exit 1; }
 
 stop_watcher() {
-  # só o watcher deste caminho de instalação (o udevadm filho sai sozinho)
+  # only the watcher from this install path (its udevadm child exits on its own)
   pkill -u "$USER" -f "$BIN watch" 2>/dev/null || true
 }
 
 do_uninstall() {
-  step "Parando o watcher"
+  step "Stopping the watcher"
   stop_watcher
   if [[ -x $BIN && ${XDG_SESSION_TYPE:-} == x11 ]]; then
-    step "Removendo a compensação ativa"
+    step "Removing the active compensation"
     "$BIN" reset 2>/dev/null || true
   fi
-  step "Removendo arquivos"
+  step "Removing files"
   rm -fv "$BIN" "$ENV_HOOK" "$AUTOSTART"
   rm -rf "$STATE"
-  [[ -f $CONF ]] && warn "Mantive sua configuração em $CONF (apague se quiser)."
+  [[ -f $CONF ]] && warn "Kept your config at $CONF (delete it if you want)."
   [[ -d $CFG/plasma-autoscale-backup ]] && \
-    warn "O backup das configs originais do KDE está em $CFG/plasma-autoscale-backup"
-  step "Desinstalado. A escala atual do KDE continua a do último login."
+    warn "The backup of your original KDE config is at $CFG/plasma-autoscale-backup"
+  step "Uninstalled. KDE keeps the scale from your last login."
 }
 
 do_install() {
   local start=1
   [[ ${1:-} == --no-start ]] && start=0
 
-  printf '\n%s  Plasma Autoscale%s %s— escala por monitor no KDE Plasma (X11)%s\n\n' \
+  printf '\n%s  Plasma Autoscale%s %s— per-monitor scaling for KDE Plasma (X11)%s\n\n' \
     "$bold" "$reset" "$dim" "$reset"
 
-  step "Verificando dependências"
+  step "Checking dependencies"
   local missing=()
   for dep in xrandr udevadm flock awk xrdb; do
     command -v "$dep" >/dev/null || missing+=("$dep")
   done
   command -v kwriteconfig6 >/dev/null || command -v kwriteconfig5 >/dev/null || missing+=(kwriteconfig6)
-  ((${#missing[@]} == 0)) || fail "faltando: ${missing[*]} (no Arch: pacman -S xorg-xrandr xorg-xrdb kconfig util-linux systemd)"
-  command -v notify-send >/dev/null || warn "notify-send não encontrado: sem notificações (pacote libnotify)"
-  [[ ${XDG_SESSION_TYPE:-x11} == x11 ]] || warn "sessão atual é ${XDG_SESSION_TYPE}; o plasma-autoscale só atua no X11"
+  ((${#missing[@]} == 0)) || fail "missing: ${missing[*]} (on Arch: pacman -S xorg-xrandr xorg-xrdb kconfig util-linux systemd)"
+  command -v notify-send >/dev/null || warn "notify-send not found: no notifications (package libnotify)"
+  [[ ${XDG_SESSION_TYPE:-x11} == x11 ]] || warn "current session is ${XDG_SESSION_TYPE}; plasma-autoscale only acts on X11"
 
-  step "Fazendo backup das configs do KDE (só na primeira instalação)"
+  step "Backing up KDE config (first install only)"
   local bk="$CFG/plasma-autoscale-backup"
   if [[ ! -d $bk ]]; then
     mkdir -p "$bk"
     for f in kdeglobals kcmfonts; do [[ -f $CFG/$f ]] && cp -a "$CFG/$f" "$bk/"; done
     printf '   %s%s%s\n' "$dim" "$bk" "$reset"
   else
-    printf '   %sjá existe: %s%s\n' "$dim" "$bk" "$reset"
+    printf '   %salready exists: %s%s\n' "$dim" "$bk" "$reset"
   fi
 
-  step "Instalando arquivos"
+  step "Installing files"
   mkdir -p "$BIN_DIR" "$(dirname "$ENV_HOOK")" "$(dirname "$AUTOSTART")" "$STATE"
   command install -m 755 "$SRC/bin/plasma-autoscale" "$BIN"
   printf '   %s\n' "$BIN"
 
   cat >"$ENV_HOOK" <<HOOK
-# plasma-autoscale: escolhe a escala do Plasma conforme os monitores do login.
-# Para desativar, apague este arquivo ou rode: install.sh --uninstall
+# plasma-autoscale: picks the Plasma scale from the displays present at login.
+# To disable, delete this file or run: install.sh --uninstall
 if [ -x "$BIN" ]; then
   eval "\$("$BIN" login 2>>"$STATE/login.log")"
 fi
@@ -90,13 +90,13 @@ HOOK
     command install -m 644 "$SRC/share/plasma-autoscale.conf.example" "$CONF"
     printf '   %s\n' "$CONF"
   else
-    printf '   %smantida: %s%s\n' "$dim" "$CONF" "$reset"
+    printf '   %skept: %s%s\n' "$dim" "$CONF" "$reset"
   fi
 
-  case ":$PATH:" in *":$BIN_DIR:"*) ;; *) warn "$BIN_DIR não está no PATH" ;; esac
+  case ":$PATH:" in *":$BIN_DIR:"*) ;; *) warn "$BIN_DIR is not in your PATH" ;; esac
 
   if ((start)) && [[ ${XDG_SESSION_TYPE:-} == x11 && -n ${DISPLAY:-} ]]; then
-    step "Iniciando o watcher nesta sessão"
+    step "Starting the watcher in this session"
     stop_watcher
     sleep 0.5
     setsid -f sh -c "exec \"$BIN\" watch >>\"$STATE/watch.log\" 2>&1" </dev/null
@@ -104,13 +104,13 @@ HOOK
   fi
 
   echo
-  step "Pronto!"
+  step "Done!"
   cat <<MSG
-   • No próximo login a escala nativa é escolhida automaticamente.
-   • Ao plugar/desplugar o monitor, a compensação é aplicada na hora.
-   • Diagnóstico:  plasma-autoscale doctor
-   • Estado atual: plasma-autoscale status
-   • Ajustes:      $CONF
+   • On your next login the native scale is picked automatically.
+   • When you plug/unplug a display, compensation is applied instantly.
+   • Diagnostics:  plasma-autoscale doctor
+   • Current state: plasma-autoscale status
+   • Settings:     $CONF
 MSG
 }
 
