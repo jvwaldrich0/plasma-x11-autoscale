@@ -47,13 +47,13 @@ Example: you logged in with the 4K connected (1.25) and unplugged it. The laptop
 
 ## Panel widget
 
-A Plasma 6 widget gives you quick access from the panel: see the session scale and each display, pick a new scale with one click (applied instantly), clear the compensation, or log out for full sharpness.
+A Plasma 6 widget lives in your **top bar**: a display icon with the current scale (an orange dot means the temporary compensation is active). Click it to see the session scale and each display, pick a new scale with one click (applied instantly), clear the compensation, or log out for full sharpness. Middle-click re-applies right away.
 
 <p align="center">
-  <img src="assets/widget.png" alt="Plasma Autoscale panel widget" width="420">
+  <img src="assets/widget.png" alt="Plasma Autoscale in the top bar, with its popup open" width="460">
 </p>
 
-The installer adds it automatically. To put it on your panel: **right-click the panel → Add Widgets… → "Plasma Autoscale"**.
+The installer installs it. To put it in your top bar: **right-click the top panel → Add Widgets… → drag "Plasma Autoscale" onto the panel**.
 
 ## Installation
 

@@ -100,8 +100,77 @@ PlasmoidItem {
     }
     onExpandedChanged: if (expanded) refresh()
 
+    // Scale shown next to the icon in the top bar: the active display's target.
+    readonly property string panelLabel: activeOutputs.length ? pct(activeOutputs[0].target) : ""
+
     // --- panel icon & tooltip --------------------------------------------------
-    Plasmoid.icon: compensated ? "video-display-symbolic" : "preferences-desktop-display"
+    // Built for the top bar: always the compact icon, the controls open as a popup.
+    preferredRepresentation: compactRepresentation
+    Plasmoid.icon: "video-display-symbolic"
+    Plasmoid.backgroundHints: PlasmaCore.Types.NoBackground
+
+    compactRepresentation: MouseArea {
+        id: compact
+
+        readonly property bool horizontal: Plasmoid.formFactor === PlasmaCore.Types.Horizontal
+        readonly property bool vertical: Plasmoid.formFactor === PlasmaCore.Types.Vertical
+        readonly property bool showLabel: !vertical && root.panelLabel !== ""
+        readonly property real iconSize: vertical ? width
+            : Math.min(height, Kirigami.Units.iconSizes.medium)
+
+        Layout.minimumWidth: vertical ? -1 : row.implicitWidth + Kirigami.Units.smallSpacing * 2
+        Layout.preferredWidth: Layout.minimumWidth
+        Layout.maximumWidth: vertical ? -1 : Layout.minimumWidth
+        Layout.minimumHeight: vertical ? width : -1
+
+        hoverEnabled: true
+        acceptedButtons: Qt.LeftButton | Qt.MiddleButton
+
+        property bool wasExpanded: false
+        onPressed: wasExpanded = root.expanded
+        onClicked: mouse => {
+            if (mouse.button === Qt.MiddleButton) {
+                root.command("apply");          // middle click: re-apply right away
+            } else {
+                root.expanded = !wasExpanded;
+            }
+        }
+
+        RowLayout {
+            id: row
+            anchors.centerIn: parent
+            spacing: Kirigami.Units.smallSpacing
+
+            Kirigami.Icon {
+                Layout.preferredWidth: compact.iconSize
+                Layout.preferredHeight: compact.iconSize
+                source: Plasmoid.icon
+                fallback: "preferences-desktop-display"
+                active: compact.containsMouse
+
+                // Small dot while the temporary (slightly soft) compensation is active.
+                Rectangle {
+                    visible: root.compensated
+                    width: Math.round(parent.width * 0.34)
+                    height: width
+                    radius: width / 2
+                    anchors.right: parent.right
+                    anchors.bottom: parent.bottom
+                    color: Kirigami.Theme.neutralTextColor
+                    border.width: 1
+                    border.color: Kirigami.Theme.backgroundColor
+                }
+            }
+
+            PlasmaComponents3.Label {
+                visible: compact.showLabel
+                text: root.panelLabel
+                font.weight: Font.DemiBold
+                Layout.alignment: Qt.AlignVCenter
+            }
+        }
+    }
+
     Plasmoid.status: (st && !isX11) ? PlasmaCore.Types.PassiveStatus : PlasmaCore.Types.ActiveStatus
     toolTipMainText: i18n("Display scaling")
     toolTipSubText: {

@@ -113,7 +113,7 @@ HOOK
     else
       kpkg -i "$SRC/plasmoid" >/dev/null
     fi
-    printf '   %sPlasma Autoscale (right-click the panel → Add Widgets…)%s\n' "$dim" "$reset"
+    printf '   %sPlasma Autoscale (add it to your top panel via Add Widgets…)%s\n' "$dim" "$reset"
   else
     warn "kpackagetool6 not found: skipping the panel widget (needs Plasma 6)"
   fi
@@ -135,7 +135,7 @@ HOOK
    • Diagnostics:  plasma-autoscale doctor
    • Current state: plasma-autoscale status
    • Settings:     $CONF
-   • Panel widget: right-click the panel → Add Widgets… → "Plasma Autoscale"
+   • Panel widget: right-click the top panel → Add Widgets… → drag "Plasma Autoscale" onto it
 MSG
 }
 
