@@ -1,0 +1,358 @@
+#!/usr/bin/env bash
+# plasma-autoscale — escala por monitor para o KDE Plasma em X11.
+#
+# No X11 o Plasma só tem UMA escala global, e trocá-la exige novo login.
+# Este script resolve em duas camadas:
+#   1. no login escolhe a escala nativa certa para as telas conectadas
+#      (nitidez total);
+#   2. ao plugar/desplugar no meio da sessão, compensa a diferença com
+#      `xrandr --scale` na hora, até o próximo login.
+#
+# Uso: plasma-autoscale <comando> [opções]
+#
+# Comandos:
+#   login            escolhe a escala do login e imprime os exports (hook do Plasma)
+#   apply [-n]       compensa as telas ativas agora (-n: só mostra o que faria)
+#   watch            fica ouvindo hotplug de monitores e chama `apply`
+#   reset            remove a compensação (xrandr --scale 1x1)
+#   status           mostra escala do login, telas e compensação atual
+#   doctor           verifica dependências, instalação e watcher
+#   version          mostra a versão
+#
+# Configuração: ~/.config/plasma-autoscale.conf (veja o exemplo no repositório)
+
+set -uo pipefail
+export LC_ALL=C
+
+readonly VERSION="1.0.0"
+readonly PROG="plasma-autoscale"
+
+# ----------------------------------------------------------------- config ---
+
+SCALE_HIDPI=1.25        # escala desejada em telas grandes (4K)
+SCALE_DEFAULT=1.0       # escala desejada no notebook / telas 1080p
+HIDPI_MIN_WIDTH=3840    # a partir dessa largura nativa a tela é "HiDPI"
+SETTLE_SECONDS=4        # espera o KScreen montar o layout após o hotplug
+NOTIFY=1                # 1 = notificação quando a compensação estiver ativa
+
+CONFIG_FILE="${PLASMA_AUTOSCALE_CONFIG:-${XDG_CONFIG_HOME:-$HOME/.config}/plasma-autoscale.conf}"
+STATE_DIR="${PLASMA_AUTOSCALE_STATE:-${XDG_CACHE_HOME:-$HOME/.cache}/plasma-autoscale}"
+
+# shellcheck source=/dev/null
+[[ -r $CONFIG_FILE ]] && . "$CONFIG_FILE"
+
+LOGIN_SCALE_FILE="$STATE_DIR/login_scale"
+NOTIFIED_FILE="$STATE_DIR/last_notified"
+LOCK_FILE="$STATE_DIR/watch.lock"
+
+# ---------------------------------------------------------------- helpers ---
+
+log()  { printf '%s [%s] %s\n' "$(date '+%F %T')" "$PROG" "$*" >&2; }
+die()  { log "erro: $*"; exit 1; }
+have() { command -v "$1" >/dev/null 2>&1; }
+
+is_num() { [[ $1 =~ ^[0-9]+(\.[0-9]+)?$ ]]; }
+is_int() { [[ $1 =~ ^[0-9]+$ ]]; }
+
+validate_config() {
+  is_num "$SCALE_HIDPI"     || { log "SCALE_HIDPI inválido ($SCALE_HIDPI), usando 1.25"; SCALE_HIDPI=1.25; }
+  is_num "$SCALE_DEFAULT"   || { log "SCALE_DEFAULT inválido ($SCALE_DEFAULT), usando 1.0"; SCALE_DEFAULT=1.0; }
+  is_int "$HIDPI_MIN_WIDTH" || { log "HIDPI_MIN_WIDTH inválido, usando 3840"; HIDPI_MIN_WIDTH=3840; }
+  is_int "$SETTLE_SECONDS"  || { log "SETTLE_SECONDS inválido, usando 4"; SETTLE_SECONDS=4; }
+}
+
+# Aritmética de ponto flutuante (os operandos já passaram por is_num).
+fmath() { awk "BEGIN { printf \"%.4f\", ($1) }"; }
+round() { awk "BEGIN { printf \"%d\", ($1) + 0.5 }"; }
+feq()   { awk "BEGIN { d = ($1) - ($2); exit !(d < 0.001 && d > -0.001) }"; }
+
+kwrite() {
+  if have kwriteconfig6; then kwriteconfig6 "$@"
+  elif have kwriteconfig5; then kwriteconfig5 "$@"
+  else log "kwriteconfig não encontrado"; return 1
+  fi
+}
+kread() {
+  if have kreadconfig6; then kreadconfig6 "$@"
+  elif have kreadconfig5; then kreadconfig5 "$@"
+  fi
+}
+
+# ---------------------------------------------------------- xrandr parsing ---
+
+# Lê `xrandr --query` uma vez e preenche os arrays O_*, um índice por saída
+# conectada:
+#   O_NAME      nome da saída (eDP-1-1, HDMI-0…)
+#   O_ACTIVE    1 se tem CRTC (está ligada)
+#   O_MODE_W/H  modo atual (resolução real do painel, sem transform)
+#   O_PREF_W    largura do modo preferido (nativo)
+#   O_X/O_Y     posição no framebuffer
+#   O_GEOM_W/H  tamanho ocupado no framebuffer (já com transform)
+read_outputs() {
+  local xr
+  xr=$(xrandr --query 2>/dev/null) || return 1
+  O_NAME=() O_ACTIVE=() O_MODE_W=() O_MODE_H=() O_PREF_W=()
+  O_X=() O_Y=() O_GEOM_W=() O_GEOM_H=()
+  local name active mw mh pw x y gw gh
+  while read -r name active mw mh pw x y gw gh; do
+    O_NAME+=("$name"); O_ACTIVE+=("$active")
+    O_MODE_W+=("$mw"); O_MODE_H+=("$mh"); O_PREF_W+=("$pw")
+    O_X+=("$x"); O_Y+=("$y"); O_GEOM_W+=("$gw"); O_GEOM_H+=("$gh")
+  done < <(awk '
+    function flush() {
+      if (name != "") {
+        if (pw == 0) pw = maxw
+        if (mw == 0) { mw = pw; mh = 0 }
+        print name, active, mw, mh, pw, x, y, gw, gh
+      }
+      name = ""
+    }
+    /^[^ \t]/ { flush() }
+    $2 == "connected" {
+      name = $1; active = 0; mw = mh = pw = maxw = 0; x = y = gw = gh = 0
+      for (i = 3; i <= NF; i++)
+        if ($i ~ /^[0-9]+x[0-9]+\+-?[0-9]+\+-?[0-9]+$/) {
+          split($i, g, /[x+]/); gw = g[1]; gh = g[2]; x = g[3]; y = g[4]; active = 1
+        }
+      next
+    }
+    name != "" && /^[ \t]+[0-9]+x[0-9]+/ {
+      split($1, m, "x"); w = m[1] + 0; h = m[2] + 0
+      if (w > maxw) maxw = w
+      if ($0 ~ /\+/ && pw == 0) pw = w
+      if ($0 ~ /\*/) { mw = w; mh = h }
+    }
+    END { flush() }' <<<"$xr")
+}
+
+# Preenche T_CUR[nome] com o fator de escala atual (Transform) de cada saída.
+read_transforms() {
+  declare -gA T_CUR=()
+  local name val
+  while read -r name val; do
+    T_CUR[$name]=$val
+  done < <(xrandr --verbose 2>/dev/null | awk '
+    /^[^ \t]/ { name = ($2 == "connected") ? $1 : "" }
+    name != "" && /Transform:/ { print name, $2; name = "" }')
+}
+
+# Escala desejada para a saída de índice $1.
+target_scale() {
+  local i=$1 w=${O_MODE_W[$1]}
+  ((w > 0)) || w=${O_PREF_W[i]}
+  if ((w >= HIDPI_MIN_WIDTH)); then echo "$SCALE_HIDPI"; else echo "$SCALE_DEFAULT"; fi
+}
+
+login_scale() {
+  local s=""
+  [[ -r $LOGIN_SCALE_FILE ]] && s=$(<"$LOGIN_SCALE_FILE")
+  is_num "$s" || s=$(kread --file kdeglobals --group KScreen --key ScaleFactor 2>/dev/null)
+  is_num "$s" || s=1
+  echo "$s"
+}
+
+# --------------------------------------------------------------- commands ---
+
+cmd_login() {
+  mkdir -p "$STATE_DIR"
+  read_outputs || die "não consegui ler o xrandr (DISPLAY=${DISPLAY:-})"
+
+  local scale=$SCALE_DEFAULT i names=() factors="" dpi
+  for i in "${!O_NAME[@]}"; do
+    names+=("${O_NAME[i]}")
+    ((O_PREF_W[i] >= HIDPI_MIN_WIDTH)) && scale=$SCALE_HIDPI
+  done
+
+  dpi=$(round "96 * $scale")
+  for i in "${names[@]}"; do factors+="$i=$scale;"; done
+
+  kwrite --file kdeglobals --group KScreen --key ScaleFactor "$scale"
+  kwrite --file kdeglobals --group KScreen --key ScreenScaleFactors "$factors"
+  kwrite --file kcmfonts --group General --key forceFontDPI "$dpi"
+  have xrdb && printf 'Xft.dpi: %s\n' "$dpi" | xrdb -merge
+
+  echo "$scale" >"$LOGIN_SCALE_FILE"
+  rm -f "$NOTIFIED_FILE"
+  log "login: escala $scale (${dpi} DPI) para: ${names[*]:-nenhuma tela}"
+
+  # Importado pelo startplasma (ele já leu o kdeglobals antes deste hook).
+  printf "export QT_SCREEN_SCALE_FACTORS='%s'\n" "$factors"
+  printf "export PLASMA_AUTOSCALE_LOGIN_SCALE='%s'\n" "$scale"
+}
+
+cmd_apply() {
+  local dry=0
+  [[ ${1:-} == -n || ${1:-} == --dry-run ]] && dry=1
+  mkdir -p "$STATE_DIR"
+
+  read_outputs || { log "xrandr indisponível"; return 1; }
+  read_transforms
+
+  local L i j s cur changed=0 needs=0 minx=-1 miny=-1
+  L=$(login_scale)
+
+  # telas ativas, da esquerda para a direita / de cima para baixo
+  local -a idx=()
+  mapfile -t idx < <(
+    for i in "${!O_NAME[@]}"; do
+      [[ ${O_ACTIVE[i]} == 1 ]] && echo "$i ${O_X[i]} ${O_Y[i]}"
+    done | sort -k2,2n -k3,3n | cut -d' ' -f1)
+  ((${#idx[@]})) || { log "nenhuma tela ativa"; return 0; }
+
+  local -A S=() NW=() NH=() NX=() NY=()
+  for i in "${idx[@]}"; do
+    s=$(fmath "$L / $(target_scale "$i")")
+    S[$i]=$s
+    NW[$i]=$(round "${O_MODE_W[i]} * $s")
+    NH[$i]=$(round "${O_MODE_H[i]} * $s")
+    cur=${T_CUR[${O_NAME[i]}]:-1}
+    feq "$cur" "$s" || changed=1
+    feq "$s" 1 || needs=1
+    ((minx < 0 || O_X[i] < minx)) && minx=${O_X[i]}
+    ((miny < 0 || O_Y[i] < miny)) && miny=${O_Y[i]}
+  done
+
+  if ((!changed)); then
+    log "nada a fazer (escala do login $L)"
+    return 0
+  fi
+
+  # Reposiciona mantendo as telas "coladas": se a borda de uma encostava na
+  # outra antes, continua encostando depois da mudança de tamanho.
+  local ox oy nx ny placed=() args=() summary=""
+  for i in "${idx[@]}"; do
+    ox=$((O_X[i] - minx)); oy=$((O_Y[i] - miny))
+    nx=""; ny=""
+    ((ox == 0)) && nx=0
+    ((oy == 0)) && ny=0
+    for j in "${placed[@]}"; do
+      local jx=$((O_X[j] - minx)) jy=$((O_Y[j] - miny))
+      [[ -z $nx ]] && ((ox - (jx + O_GEOM_W[j]) <= 2 && ox - (jx + O_GEOM_W[j]) >= -2)) && nx=$((NX[$j] + NW[$j]))
+      [[ -z $nx ]] && ((ox - jx <= 2 && ox - jx >= -2)) && nx=${NX[$j]}
+      [[ -z $ny ]] && ((oy - (jy + O_GEOM_H[j]) <= 2 && oy - (jy + O_GEOM_H[j]) >= -2)) && ny=$((NY[$j] + NH[$j]))
+      [[ -z $ny ]] && ((oy - jy <= 2 && oy - jy >= -2)) && ny=${NY[$j]}
+    done
+    [[ -n $nx ]] || nx=$(round "$ox * ${NW[$i]} / ${O_GEOM_W[i]}")
+    [[ -n $ny ]] || ny=$(round "$oy * ${NH[$i]} / ${O_GEOM_H[i]}")
+    NX[$i]=$nx; NY[$i]=$ny
+    placed+=("$i")
+
+    local filter=bilinear
+    feq "${S[$i]}" 1 && filter=nearest
+    args+=(--output "${O_NAME[i]}" --scale "${S[$i]}x${S[$i]}" --filter "$filter" --pos "${nx}x${ny}")
+    summary+="${O_NAME[i]}=${S[$i]} "
+  done
+
+  if ((dry)); then
+    echo "xrandr ${args[*]}"
+    return 0
+  fi
+
+  log "aplicando: ${summary% } (escala do login $L)"
+  xrandr "${args[@]}" || { log "xrandr falhou"; return 1; }
+
+  if ((needs && NOTIFY)) && [[ $(cat "$NOTIFIED_FILE" 2>/dev/null) != "$summary" ]]; then
+    have notify-send && notify-send -a "Plasma Autoscale" -i video-display \
+      "Escala ajustada para esta tela" \
+      "Compensação temporária ativa. Saia e entre na sessão para nitidez total." || true
+    echo "$summary" >"$NOTIFIED_FILE"
+  elif ((!needs)); then
+    rm -f "$NOTIFIED_FILE"
+  fi
+}
+
+cmd_watch() {
+  mkdir -p "$STATE_DIR"
+  have udevadm || die "udevadm não encontrado"
+  have flock || die "flock não encontrado"
+
+  exec 9>"$LOCK_FILE"
+  flock -n 9 || { log "watch já está rodando"; exit 0; }
+  log "watch iniciado (v$VERSION)"
+
+  sleep "$SETTLE_SECONDS"
+  cmd_apply
+
+  local line upid
+  while xrandr --query >/dev/null 2>&1; do
+    exec 8< <(exec udevadm monitor --udev --subsystem-match=drm 2>/dev/null)
+    upid=$!
+    # Cada rajada de eventos do subsistema drm = um hotplug.
+    while read -r -u 8 line; do
+      [[ $line == UDEV* ]] || continue
+      while read -r -u 8 -t "$SETTLE_SECONDS" _; do :; done   # junta a rajada
+      cmd_apply
+      sleep "$SETTLE_SECONDS"; cmd_apply                      # caso o KScreen chegue atrasado
+      xrandr --query >/dev/null 2>&1 || break                 # sessão acabou
+    done
+    kill "$upid" 2>/dev/null; exec 8<&-
+    sleep 2
+  done
+  log "sessão X encerrada, saindo"
+}
+
+cmd_reset() {
+  read_outputs || die "xrandr indisponível"
+  local i args=()
+  for i in "${!O_NAME[@]}"; do
+    [[ ${O_ACTIVE[i]} == 1 ]] && args+=(--output "${O_NAME[i]}" --scale 1x1 --filter nearest)
+  done
+  ((${#args[@]})) && xrandr "${args[@]}"
+  rm -f "$NOTIFIED_FILE"
+  log "compensação removida"
+}
+
+cmd_status() {
+  read_outputs || die "xrandr indisponível"
+  read_transforms
+  local L i
+  L=$(login_scale)
+  printf 'plasma-autoscale %s\n' "$VERSION"
+  printf 'escala do login : %s\n' "$L"
+  printf 'alvos           : HiDPI (>= %spx) = %s · padrão = %s\n\n' "$HIDPI_MIN_WIDTH" "$SCALE_HIDPI" "$SCALE_DEFAULT"
+  printf '%-13s %-6s %-11s %-6s %-7s %s\n' SAÍDA ATIVA MODO ALVO ATUAL ESPERADO
+  for i in "${!O_NAME[@]}"; do
+    local t exp="-"
+    t=$(target_scale "$i")
+    [[ ${O_ACTIVE[i]} == 1 ]] && exp=$(fmath "$L / $t")
+    printf '%-12s %-6s %-11s %-6s %-7s %s\n' "${O_NAME[i]}" \
+      "$([[ ${O_ACTIVE[i]} == 1 ]] && echo sim || echo não)" \
+      "${O_MODE_W[i]}x${O_MODE_H[i]}" "$t" "$(fmath "${T_CUR[${O_NAME[i]}]:-1}")" "$exp"
+  done
+}
+
+cmd_doctor() {
+  local ok=1 dep
+  check() { if eval "$2"; then printf '  \e[32m✔\e[0m %s\n' "$1"; else printf '  \e[31m✘\e[0m %s\n' "$1"; ok=0; fi; }
+  echo "Sessão"
+  check "sessão X11 (atual: ${XDG_SESSION_TYPE:-?})" '[[ ${XDG_SESSION_TYPE:-} == x11 ]]'
+  check "KDE Plasma (atual: ${XDG_CURRENT_DESKTOP:-?})" '[[ ${XDG_CURRENT_DESKTOP:-} == *KDE* ]]'
+  echo "Dependências"
+  for dep in xrandr udevadm flock awk; do check "$dep" "have $dep"; done
+  check "kwriteconfig6/5" 'have kwriteconfig6 || have kwriteconfig5'
+  check "xrdb" 'have xrdb'
+  check "notify-send (opcional)" 'have notify-send'
+  echo "Instalação"
+  check "hook de login" '[[ -f ${XDG_CONFIG_HOME:-$HOME/.config}/plasma-workspace/env/plasma-autoscale.sh ]]'
+  check "autostart do watcher" '[[ -f ${XDG_CONFIG_HOME:-$HOME/.config}/autostart/plasma-autoscale.desktop ]]'
+  check "watcher rodando" 'pgrep -u "$USER" -f "$PROG watch" >/dev/null'
+  ((ok)) && echo "Tudo certo." || echo "Há itens a corrigir acima."
+  ((ok))
+}
+
+usage() { sed -n '2,/^$/{s/^# \{0,1\}//;p}' "$0"; }
+
+# ------------------------------------------------------------------- main ---
+
+validate_config
+case "${1:-}" in
+  login)   cmd_login ;;
+  apply)   shift; cmd_apply "$@" ;;
+  watch)   cmd_watch ;;
+  reset)   cmd_reset ;;
+  status)  cmd_status ;;
+  doctor)  cmd_doctor ;;
+  version|--version|-V) echo "$PROG $VERSION" ;;
+  help|--help|-h) usage ;;
+  *) usage; exit 1 ;;
+esac

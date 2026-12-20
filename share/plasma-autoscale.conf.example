@@ -1,0 +1,18 @@
+# plasma-autoscale — configuração (~/.config/plasma-autoscale.conf)
+# Todas as linhas são opcionais; os valores abaixo são os padrões.
+
+# Escala desejada em telas grandes (4K / HiDPI)
+SCALE_HIDPI=1.25
+
+# Escala desejada na tela do notebook e em monitores 1080p
+SCALE_DEFAULT=1.0
+
+# A partir de qual largura nativa (px) uma tela é considerada HiDPI.
+# Use 2560 se quiser tratar monitores 1440p como HiDPI.
+HIDPI_MIN_WIDTH=3840
+
+# Segundos para esperar o KScreen montar o layout depois de plugar/desplugar
+SETTLE_SECONDS=4
+
+# 1 = mostrar notificação quando a compensação temporária estiver ativa
+NOTIFY=1

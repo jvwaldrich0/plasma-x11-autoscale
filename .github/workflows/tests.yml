@@ -1,0 +1,13 @@
+name: tests
+on:
+  push:
+  pull_request:
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Sintaxe
+        run: bash -n bin/plasma-autoscale && bash -n install.sh && bash -n tests/run.sh
+      - name: Testes
+        run: tests/run.sh

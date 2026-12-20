@@ -1,0 +1,74 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="400" viewBox="0 0 1280 400" font-family="Inter, 'Noto Sans', 'Segoe UI', Helvetica, Arial, sans-serif">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#0b1220"/>
+      <stop offset="1" stop-color="#132238"/>
+    </linearGradient>
+    <linearGradient id="screen" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#1d99f3"/>
+      <stop offset="1" stop-color="#0d5fa8"/>
+    </linearGradient>
+    <linearGradient id="glow" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#1d99f3" stop-opacity="0"/>
+      <stop offset="0.5" stop-color="#1d99f3" stop-opacity="0.9"/>
+      <stop offset="1" stop-color="#1d99f3" stop-opacity="0"/>
+    </linearGradient>
+    <pattern id="grid" width="32" height="32" patternUnits="userSpaceOnUse">
+      <path d="M32 0H0V32" fill="none" stroke="#ffffff" stroke-opacity="0.035"/>
+    </pattern>
+  </defs>
+
+  <rect width="1280" height="400" rx="20" fill="url(#bg)"/>
+  <rect width="1280" height="400" rx="20" fill="url(#grid)"/>
+  <circle cx="1010" cy="170" r="230" fill="#1d99f3" opacity="0.08"/>
+
+  <!-- texto -->
+  <g transform="translate(72,0)">
+    <rect y="96" width="146" height="30" rx="15" fill="#1d99f3" fill-opacity="0.15" stroke="#1d99f3" stroke-opacity="0.5"/>
+    <text x="73" y="116" fill="#8fd0ff" font-size="14" font-weight="600" text-anchor="middle" letter-spacing="1">KDE PLASMA · X11</text>
+    <text y="186" fill="#ffffff" font-size="56" font-weight="800" letter-spacing="-1.5">plasma-x11-autoscale</text>
+    <text y="232" fill="#b7c4d6" font-size="22">Escala por monitor no X11, automática ao</text>
+    <text y="262" fill="#b7c4d6" font-size="22">plugar e desplugar o monitor externo.</text>
+    <g font-size="15" font-weight="600" fill="#e6edf6">
+      <rect y="296" width="126" height="34" rx="8" fill="#ffffff" fill-opacity="0.07"/>
+      <circle cx="18" cy="313" r="4" fill="#3ddc84"/><text x="30" y="318">sem logout</text>
+      <rect x="138" y="296" width="152" height="34" rx="8" fill="#ffffff" fill-opacity="0.07"/>
+      <circle cx="156" cy="313" r="4" fill="#1d99f3"/><text x="168" y="318">nítido no login</text>
+      <rect x="302" y="296" width="140" height="34" rx="8" fill="#ffffff" fill-opacity="0.07"/>
+      <circle cx="320" cy="313" r="4" fill="#f6b73c"/><text x="332" y="318">100% bash</text>
+    </g>
+  </g>
+
+  <!-- monitor 4K -->
+  <g transform="translate(830,70)">
+    <rect width="330" height="200" rx="12" fill="#1a2433" stroke="#2c3b52" stroke-width="2"/>
+    <rect x="12" y="12" width="306" height="170" rx="4" fill="url(#screen)"/>
+    <!-- janelas densas -->
+    <rect x="26" y="26" width="160" height="104" rx="4" fill="#ffffff" fill-opacity="0.92"/>
+    <rect x="26" y="26" width="160" height="12" rx="4" fill="#dfe6ee"/>
+    <g fill="#9aa7b8"><rect x="34" y="46" width="120" height="5" rx="2"/><rect x="34" y="56" width="96" height="5" rx="2"/><rect x="34" y="66" width="130" height="5" rx="2"/><rect x="34" y="76" width="84" height="5" rx="2"/><rect x="34" y="86" width="110" height="5" rx="2"/><rect x="34" y="96" width="70" height="5" rx="2"/></g>
+    <rect x="196" y="26" width="108" height="140" rx="4" fill="#ffffff" fill-opacity="0.85"/>
+    <g fill="#9aa7b8"><rect x="204" y="40" width="80" height="5" rx="2"/><rect x="204" y="50" width="64" height="5" rx="2"/><rect x="204" y="60" width="88" height="5" rx="2"/><rect x="204" y="70" width="50" height="5" rx="2"/></g>
+    <rect x="12" y="168" width="306" height="14" fill="#0b1220" fill-opacity="0.65"/>
+    <path d="M140 200h50l10 34h-70z" fill="#2c3b52"/>
+    <rect x="110" y="232" width="110" height="8" rx="4" fill="#2c3b52"/>
+    <rect x="232" y="-16" width="98" height="28" rx="14" fill="#0b1220" stroke="#1d99f3"/>
+    <text x="281" y="3" fill="#8fd0ff" font-size="14" font-weight="700" text-anchor="middle">4K · 125%</text>
+  </g>
+
+  <!-- cabo / seta -->
+  <path d="M835 300 C 820 300, 815 268, 805 262" fill="none" stroke="url(#glow)" stroke-width="3" stroke-dasharray="6 6"/>
+
+  <!-- notebook -->
+  <g transform="translate(615,222)">
+    <rect width="190" height="118" rx="8" fill="#1a2433" stroke="#2c3b52" stroke-width="2"/>
+    <rect x="8" y="8" width="174" height="100" rx="3" fill="url(#screen)"/>
+    <rect x="18" y="18" width="104" height="66" rx="3" fill="#ffffff" fill-opacity="0.92"/>
+    <rect x="18" y="18" width="104" height="9" rx="3" fill="#dfe6ee"/>
+    <g fill="#9aa7b8"><rect x="24" y="33" width="74" height="4" rx="2"/><rect x="24" y="41" width="58" height="4" rx="2"/><rect x="24" y="49" width="80" height="4" rx="2"/><rect x="24" y="57" width="50" height="4" rx="2"/></g>
+    <rect x="8" y="98" width="174" height="10" fill="#0b1220" fill-opacity="0.65"/>
+    <path d="M-14 118h218l-10 14H-4z" fill="#2c3b52"/>
+    <rect x="96" y="-14" width="94" height="28" rx="14" fill="#0b1220" stroke="#1d99f3"/>
+    <text x="143" y="5" fill="#8fd0ff" font-size="14" font-weight="700" text-anchor="middle">1080p · 100%</text>
+  </g>
+</svg>

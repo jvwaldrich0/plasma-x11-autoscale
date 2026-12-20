@@ -1,0 +1,16 @@
+#!/usr/bin/env bash
+# xrandr falso: lê $FIXTURE; transforms atuais em $TRANSFORMS ("nome=fator ...");
+# chamadas que alteram algo são gravadas em $CALLS.
+case "${1:-}" in
+  --query|"") cat "$FIXTURE" ;;
+  --verbose)
+    while IFS= read -r l; do
+      echo "$l"
+      if [[ $l == *" connected"* ]]; then
+        n=${l%% *}; t=1.000000
+        for kv in ${TRANSFORMS:-}; do [[ ${kv%%=*} == "$n" ]] && t=${kv#*=}; done
+        printf '\tTransform:  %s 0.000000 0.000000\n' "$t"
+      fi
+    done < "$FIXTURE" ;;
+  *) echo "xrandr $*" >> "$CALLS" ;;
+esac

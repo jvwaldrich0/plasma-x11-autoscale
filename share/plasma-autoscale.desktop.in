@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Plasma Autoscale
+Comment=Ajusta a escala ao plugar/desplugar monitores (X11)
+Exec=sh -c 'exec "@BIN@" watch >>"@STATE@/watch.log" 2>&1'
+Icon=video-display
+OnlyShowIn=KDE;
+X-KDE-autostart-phase=2
+NoDisplay=true
