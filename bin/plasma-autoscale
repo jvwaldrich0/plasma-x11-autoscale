@@ -50,6 +50,8 @@ LOCK_FILE="$STATE_DIR/watch.lock"
 log()  { printf '%s [%s] %s\n' "$(date '+%F %T')" "$PROG" "$*" >&2; }
 die()  { log "error: $*"; exit 1; }
 have() { command -v "$1" >/dev/null 2>&1; }
+# sleep that lets signal traps fire immediately (and never holds the lock)
+nap()  { sleep "$1" 9>&- & wait $! 2>/dev/null; }
 
 is_num() { [[ $1 =~ ^[0-9]+(\.[0-9]+)?$ ]]; }
 is_int() { [[ $1 =~ ^[0-9]+$ ]]; }
@@ -267,26 +269,31 @@ cmd_watch() {
   have flock || die "flock not found"
 
   exec 9>"$LOCK_FILE"
-  flock -n 9 || { log "watch is already running"; exit 0; }
+  # wait a bit: a previous watcher may still be shutting down
+  flock -w 15 9 || { log "watch is already running"; exit 0; }
   log "watch started (v$VERSION)"
 
-  sleep "$SETTLE_SECONDS"
-  cmd_apply
+  local line upid=""
+  # Stop udevadm together with the watcher, so it never keeps the lock alive.
+  trap '[[ -n $upid ]] && kill "$upid" 2>/dev/null' EXIT
+  trap 'exit 0' TERM INT HUP
 
-  local line upid
+  nap "$SETTLE_SECONDS"
+  cmd_apply
   while xrandr --query >/dev/null 2>&1; do
-    exec 8< <(exec udevadm monitor --udev --subsystem-match=drm 2>/dev/null)
+    # 9>&- : the child must not inherit the lock file descriptor
+    exec 8< <(exec udevadm monitor --udev --subsystem-match=drm 2>/dev/null 9>&-)
     upid=$!
     # Each burst of drm subsystem events = one hotplug.
     while read -r -u 8 line; do
       [[ $line == UDEV* ]] || continue
       while read -r -u 8 -t "$SETTLE_SECONDS" _; do :; done   # drain the burst
       cmd_apply
-      sleep "$SETTLE_SECONDS"; cmd_apply                      # in case KScreen is late
+      nap "$SETTLE_SECONDS"; cmd_apply                        # in case KScreen is late
       xrandr --query >/dev/null 2>&1 || break                 # session is gone
     done
-    kill "$upid" 2>/dev/null; exec 8<&-
-    sleep 2
+    kill "$upid" 2>/dev/null; upid=""; exec 8<&-
+    nap 2
   done
   log "X session ended, exiting"
 }

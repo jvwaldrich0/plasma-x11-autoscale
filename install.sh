@@ -24,6 +24,11 @@ fail() { printf '%sxx%s  %s\n' "$bold$red" "$reset" "$*" >&2; exit 1; }
 stop_watcher() {
   # only the watcher from this install path (its udevadm child exits on its own)
   pkill -u "$USER" -f "$BIN watch" 2>/dev/null || true
+  local i
+  for i in 1 2 3 4 5 6 7 8 9 10; do
+    pgrep -u "$USER" -f "$BIN watch" >/dev/null || return 0
+    sleep 0.3
+  done
 }
 
 do_uninstall() {
@@ -98,7 +103,6 @@ HOOK
   if ((start)) && [[ ${XDG_SESSION_TYPE:-} == x11 && -n ${DISPLAY:-} ]]; then
     step "Starting the watcher in this session"
     stop_watcher
-    sleep 0.5
     setsid -f sh -c "exec \"$BIN\" watch >>\"$STATE/watch.log\" 2>&1" </dev/null
     "$BIN" apply 2>&1 | sed 's/^/   /' || true
   fi
